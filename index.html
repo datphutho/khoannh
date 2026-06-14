@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tải Ảnh Lên Đám Mây Miễn Phí</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+        }
+        h2 { color: #333; margin-bottom: 20px; }
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            padding: 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #f8fafc;
+            display: block;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        input[type="file"] { display: none; }
+        .btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+            display: none;
+            font-weight: bold;
+        }
+        .btn:hover { background: #2563eb; }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        #status { margin-top: 15px; color: #64748b; font-size: 14px; }
+        #preview {
+            margin-top: 20px;
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            display: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .result-box {
+            margin-top: 15px;
+            display: none;
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 6px;
+            word-break: break-all;
+        }
+        .result-box a { color: #2563eb; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Tải Ảnh Miễn Phí</h2>
+    
+    <label for="fileInput" class="upload-area">
+        <p id="uploadText">Nhấp vào đây để chọn một bức ảnh</p>
+        <input type="file" id="fileInput" accept="image/*">
+    </label>
+
+    <button class="btn" id="uploadBtn">Bắt đầu tải lên</button>
+    <div id="status"></div>
+    
+    <img id="preview" src="" alt="Xem trước ảnh">
+    
+    <div class="result-box" id="resultBox">
+        <p style="margin: 0 0 5px 0; font-size: 14px; color: #475569;">Link ảnh trực tuyến của bạn:</p>
+        <a id="imageLink" href="#" target="_blank">Đang tải đường dẫn...</a>
+    </div>
+</div>
+
+<script>
+    // BƯỚC QUAN TRỌNG: Hãy thay mã API Key của bạn vào giữa hai dấu nháy dưới đây
+    const IMGBB_API_KEY = '5bfecd5a2084a1f056a2ae1e47c67819'; 
+
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const status = document.getElementById('status');
+    const preview = document.getElementById('preview');
+    const resultBox = document.getElementById('resultBox');
+    const imageLink = document.getElementById('imageLink');
+    const uploadText = document.getElementById('uploadText');
+
+    let selectedFile = null;
+
+    // Lắng nghe sự kiện khi người dùng chọn xong file ảnh
+    fileInput.addEventListener('change', (e) => {
+        selectedFile = e.target.files[0];
+        if (selectedFile) {
+            uploadText.innerText = `Đã chọn: ${selectedFile.name}`;
+            uploadBtn.style.display = 'block'; // Hiện nút upload
+            
+            // Đọc và hiển thị ảnh xem trước ngay trên máy
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                preview.src = event.target.result;
+                preview.style.display = 'inline-block';
+            }
+            reader.readAsDataURL(selectedFile);
+        }
+    });
+
+    // Xử lý khi bấm nút "Bắt đầu tải lên"
+    uploadBtn.addEventListener('click', () => {
+        if (!selectedFile) return;
+
+        // Kiểm tra xem người dùng đã đổi API key chưa
+        if (IMGBB_API_KEY === 'YOUR_FREE_IMGBB_API_KEY') {
+            alert('Bạn ơi, hãy vào code đổi "YOUR_FREE_IMGBB_API_KEY" thành key thật của bạn đã nhé!');
+            return;
+        }
+
+        status.innerText = 'Đang tải ảnh lên đám mây, đợi xíu nhé...';
+        uploadBtn.disabled = true;
+
+        // Đóng gói file ảnh để chuẩn bị gửi đi
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+
+        // Gửi dữ liệu bằng phương thức POST tới API của ImgBB
+        fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            uploadBtn.disabled = false;
+            if (data.success) {
+                status.innerText = 'Tải lên thành công! 🎉';
+                
+                // Lấy link ảnh trực tiếp (Direct URL) do ImgBB trả về
+                const directUrl = data.data.url;
+                
+                imageLink.href = directUrl;
+                imageLink.innerText = directUrl;
+                resultBox.style.display = 'block'; // Hiển thị khung chứa link ảnh
+            } else {
+                status.innerText = 'Có lỗi xảy ra từ phía server lưu trữ.';
+                console.error(data);
+            }
+        })
+        .catch(error => {
+            uploadBtn.disabled = false;
+            status.innerText = 'Lỗi kết nối mạng, không thể tải ảnh.';
+            console.error(error);
+        });
+    });
+</script>
+
+</body>
+</html>
